@@ -1,4 +1,5 @@
-﻿using ClosedXML.Excel;
+﻿
+using ClosedXML.Excel;
 using Hr.Application.Interfaces;
 using Hr.Application.Repositories;
 using Hr.Application.ViewModels.EmployeeReports;
@@ -12,7 +13,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace Hr.Infrastructure.Services
@@ -26,30 +26,49 @@ namespace Hr.Infrastructure.Services
             _unitOfWorkRepo = unitOfWorkRepo;
         }
 
-        public async Task<SalaryReportFilterVm> GetSalaryReportAsync(string? employeeName, int? year, int? month)
+        public async Task<SalaryReportFilterVm> GetSalaryReportAsync(
+            string? searchTerm,
+            int? year,
+            int? month)
         {
             int targetMonth = month ?? DateTime.Now.Month;
             int targetYear = year ?? DateTime.Now.Year;
 
             var generalSettings = await _unitOfWorkRepo.GeneralSettings.GetByIdAsync(1);
+
             decimal overtimeRate = generalSettings?.OverTimeVal ?? 0;
             decimal deductionRate = generalSettings?.DeducationVal ?? 0;
 
-            var employeeParams = new EmployeeSepcParams() { Search = employeeName };
+            var employeeParams = new EmployeeSepcParams
+            {
+                Search = searchTerm
+            };
+
             var employeeSpec = new EmployeesWithDepartmetnSpec(employeeParams);
+
             var employees = await _unitOfWorkRepo.Employees.GetAllAsyncWithSpec(employeeSpec);
 
             var reportList = new List<EmployeeSalaryReportVm>();
 
             foreach (var emp in employees)
             {
-                var attendanceSpec = new AttendanceFilterSpec(emp.Id, targetYear, targetMonth);
+                var attendanceSpec = new AttendanceFilterSpec(
+                    emp.Id,
+                    targetYear,
+                    targetMonth);
+
                 var attendances = await _unitOfWorkRepo.Attendances.GetAllAsyncWithSpec(attendanceSpec);
 
                 int daysPresent = attendances.Count();
-                int totalDaysInMonth = DateTime.DaysInMonth(targetYear, targetMonth);
+
+                int totalDaysInMonth = DateTime.DaysInMonth(
+                    targetYear,
+                    targetMonth);
+
                 int daysAbsent = totalDaysInMonth - daysPresent;
-                if (daysAbsent < 0) daysAbsent = 0;
+
+                if (daysAbsent < 0)
+                    daysAbsent = 0;
 
                 decimal basicSalary = emp.Salary;
 
@@ -64,7 +83,8 @@ namespace Hr.Infrastructure.Services
                         totalDelayMinutes += delay.TotalMinutes;
                     }
 
-                    if (att.CheckOut.HasValue && att.CheckOut > emp.DefaultCheckOut)
+                    if (att.CheckOut.HasValue &&
+                        att.CheckOut > emp.DefaultCheckOut)
                     {
                         var overtime = att.CheckOut.Value - emp.DefaultCheckOut;
                         totalOvertimeMinutes += overtime.TotalMinutes;
@@ -74,15 +94,26 @@ namespace Hr.Infrastructure.Services
                 double totalDelayHours = Math.Round(totalDelayMinutes / 60.0, 2);
                 double totalOvertimeHours = Math.Round(totalOvertimeMinutes / 60.0, 2);
 
-                decimal dayRate = basicSalary > 0 ? basicSalary / totalDaysInMonth : 0;
+                decimal dayRate = basicSalary > 0
+                    ? basicSalary / totalDaysInMonth
+                    : 0;
+
                 decimal absenceDeduction = daysAbsent * dayRate;
-                decimal delayDeduction = (decimal)totalDelayHours * deductionRate;
 
-                decimal totalDeduction = absenceDeduction + delayDeduction;
-                decimal totalOvertime = (decimal)totalOvertimeHours * overtimeRate;
+                decimal delayDeduction =
+                    (decimal)totalDelayHours * deductionRate;
 
-                decimal netSalary = basicSalary + totalOvertime - totalDeduction;
-                if (netSalary < 0) netSalary = 0;
+                decimal totalDeduction =
+                    absenceDeduction + delayDeduction;
+
+                decimal totalOvertime =
+                    (decimal)totalOvertimeHours * overtimeRate;
+
+                decimal netSalary =
+                    basicSalary + totalOvertime - totalDeduction;
+
+                if (netSalary < 0)
+                    netSalary = 0;
 
                 reportList.Add(new EmployeeSalaryReportVm
                 {
@@ -102,7 +133,7 @@ namespace Hr.Infrastructure.Services
 
             var model = new SalaryReportFilterVm
             {
-                SearchTerm = employeeName,
+                SearchTerm = searchTerm,
                 Month = targetMonth,
                 Year = targetYear,
                 ReportRecords = reportList
@@ -111,12 +142,17 @@ namespace Hr.Infrastructure.Services
             return model;
         }
 
-        public async Task<byte[]> ExportSalaryToExcelAsync(string? employeeName, int? month, int? year)
+        public async Task<byte[]> ExportSalaryToExcelAsync(
+            string? searchTerm,
+            int? month,
+            int? year)
         {
-            var report = await GetSalaryReportAsync(employeeName, year, month);
+            var report = await GetSalaryReportAsync(searchTerm, year, month);
 
             using var workbook = new XLWorkbook();
+
             var sheet = workbook.AddWorksheet("Salary Report");
+
             sheet.RightToLeft = false;
 
             sheet.Cell(1, 1).Value = "Employee Name";
@@ -131,13 +167,16 @@ namespace Hr.Infrastructure.Services
             sheet.Cell(1, 10).Value = "Net Salary";
 
             var headerRange = sheet.Range("A1:J1");
+
             headerRange.Style.Font.Bold = true;
             headerRange.Style.Font.FontColor = XLColor.White;
             headerRange.Style.Fill.BackgroundColor = XLColor.FromHtml("#1B84FF");
             headerRange.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+
             sheet.Row(1).Height = 25;
 
             int row = 2;
+
             foreach (var item in report.ReportRecords)
             {
                 sheet.Cell(row, 1).Value = item.EmployeeName;
@@ -153,6 +192,7 @@ namespace Hr.Infrastructure.Services
 
                 sheet.Cell(row, 8).Style.Font.FontColor = XLColor.Green;
                 sheet.Cell(row, 9).Style.Font.FontColor = XLColor.Red;
+
                 sheet.Cell(row, 10).Style.Font.Bold = true;
                 sheet.Cell(row, 10).Style.Font.FontColor = XLColor.Green;
 
@@ -160,14 +200,20 @@ namespace Hr.Infrastructure.Services
             }
 
             sheet.Columns().AdjustToContents();
+
             using var stream = new MemoryStream();
+
             workbook.SaveAs(stream);
+
             return stream.ToArray();
         }
 
-        public async Task<byte[]> ExportSalaryToPDFAsync(string? employeeName, int? month, int? year)
+        public async Task<byte[]> ExportSalaryToPDFAsync(
+            string? searchTerm,
+            int? month,
+            int? year)
         {
-            var report = await GetSalaryReportAsync(employeeName, year, month);
+            var report = await GetSalaryReportAsync(searchTerm, year, month);
 
             var document = Document.Create(container =>
             {
@@ -176,14 +222,24 @@ namespace Hr.Infrastructure.Services
                     page.Size(PageSizes.A4.Landscape());
                     page.Margin(1.2f, Unit.Centimetre);
                     page.PageColor(Colors.White);
-                    page.DefaultTextStyle(x => x.FontSize(9).FontFamily("Arial"));
+
+                    page.DefaultTextStyle(x =>
+                        x.FontSize(9).FontFamily("Arial"));
 
                     page.Header().Row(row =>
                     {
                         row.RelativeItem().Column(col =>
                         {
-                            col.Item().Text($"HR System - Salary Report ({report.Month}/{report.Year})").FontSize(20).Bold().FontColor("#1B84FF");
-                            col.Item().Text($"Generated Date: {DateTime.Now:yyyy-MM-dd HH:mm}").FontSize(9).FontColor(Colors.Grey.Medium);
+                            col.Item()
+                                .Text($"HR System - Salary Report ({report.Month}/{report.Year})")
+                                .FontSize(20)
+                                .Bold()
+                                .FontColor("#1B84FF");
+
+                            col.Item()
+                                .Text($"Generated Date: {DateTime.Now:yyyy-MM-dd HH:mm}")
+                                .FontSize(9)
+                                .FontColor(Colors.Grey.Medium);
                         });
                     });
 
@@ -205,24 +261,51 @@ namespace Hr.Infrastructure.Services
 
                         table.Header(header =>
                         {
-                            string[] headers = { "Employee", "Department", "Basic Salary", "Present", "Absent", "OT (Hrs)", "Ded. (Hrs)", "Total OT", "Total Ded.", "Net Salary" };
+                            string[] headers =
+                            {
+                                "Employee",
+                                "Department",
+                                "Basic Salary",
+                                "Present",
+                                "Absent",
+                                "OT (Hrs)",
+                                "Ded. (Hrs)",
+                                "Total OT",
+                                "Total Ded.",
+                                "Net Salary"
+                            };
+
                             foreach (var h in headers)
                             {
-                                header.Cell().Background("#1B84FF").Padding(5).Text(h).FontColor(Colors.White).Bold();
+                                header.Cell()
+                                    .Background("#1B84FF")
+                                    .Padding(5)
+                                    .Text(h)
+                                    .FontColor(Colors.White)
+                                    .Bold();
                             }
                         });
 
                         foreach (var item in report.ReportRecords)
                         {
                             table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(item.EmployeeName).Bold();
+
                             table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(item.DepartmentName);
+
                             table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).Text($"{item.BasicSalary:N2}");
+
                             table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).Text($"{item.DaysPresent} Days");
+
                             table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).Text($"{item.DaysAbsent} Days");
+
                             table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).Text($"{item.OvertimeHours} Hrs");
+
                             table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).Text($"{item.DeductionHours} Hrs");
+
                             table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).Text($"+{item.TotalOvertime:N2}").FontColor(Colors.Green.Medium).Bold();
+
                             table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).Text($"-{item.TotalDeduction:N2}").FontColor(Colors.Red.Medium).Bold();
+
                             table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).Text($"{item.NetSalary:N2} EGP").FontColor("#1B84FF").Bold();
                         }
                     });
@@ -238,21 +321,32 @@ namespace Hr.Infrastructure.Services
             });
 
             using var stream = new MemoryStream();
+
             document.GeneratePdf(stream);
+
             return stream.ToArray();
         }
 
-        public async Task<byte[]> ExportEmployeePayslipToExcelAsync(int employeeId, int month, int year)
+        public async Task<byte[]> ExportEmployeePayslipToExcelAsync(
+            int employeeId,
+            int month,
+            int year)
         {
             var report = await GetSalaryReportAsync(null, year, month);
-            var emp = report.ReportRecords.FirstOrDefault(e => e.EmployeeId == employeeId);
-            if (emp == null) throw new Exception("Employee not found");
+
+            var emp = report.ReportRecords
+                .FirstOrDefault(e => e.EmployeeId == employeeId);
+
+            if (emp == null)
+                throw new Exception("Employee not found");
 
             using var workbook = new XLWorkbook();
+
             var sheet = workbook.AddWorksheet("Payslip");
 
             sheet.Cell(1, 1).Value = "Field";
             sheet.Cell(1, 2).Value = "Details";
+
             sheet.Range("A1:B1").Style.Font.Bold = true;
             sheet.Range("A1:B1").Style.Fill.BackgroundColor = XLColor.FromHtml("#1B84FF");
             sheet.Range("A1:B1").Style.Font.FontColor = XLColor.White;
@@ -273,24 +367,36 @@ namespace Hr.Infrastructure.Services
             };
 
             int r = 2;
+
             foreach (var item in rows)
             {
                 sheet.Cell(r, 1).Value = item.Field;
                 sheet.Cell(r, 2).Value = item.Value;
+
                 r++;
             }
 
             sheet.Columns().AdjustToContents();
+
             using var stream = new MemoryStream();
+
             workbook.SaveAs(stream);
+
             return stream.ToArray();
         }
 
-        public async Task<byte[]> ExportEmployeePayslipToPDFAsync(int employeeId, int month, int year)
+        public async Task<byte[]> ExportEmployeePayslipToPDFAsync(
+            int employeeId,
+            int month,
+            int year)
         {
             var report = await GetSalaryReportAsync(null, year, month);
-            var emp = report.ReportRecords.FirstOrDefault(e => e.EmployeeId == employeeId);
-            if (emp == null) throw new Exception("Employee not found");
+
+            var emp = report.ReportRecords
+                .FirstOrDefault(e => e.EmployeeId == employeeId);
+
+            if (emp == null)
+                throw new Exception("Employee not found");
 
             var document = Document.Create(container =>
             {
@@ -299,12 +405,22 @@ namespace Hr.Infrastructure.Services
                     page.Size(PageSizes.A5);
                     page.Margin(1.2f, Unit.Centimetre);
                     page.PageColor(Colors.White);
-                    page.DefaultTextStyle(x => x.FontSize(10).FontFamily("Arial"));
+
+                    page.DefaultTextStyle(x =>
+                        x.FontSize(10).FontFamily("Arial"));
 
                     page.Header().Column(col =>
                     {
-                        col.Item().Text("HR System - Salary Payslip").FontSize(18).Bold().FontColor("#1B84FF");
-                        col.Item().Text($"Period: {month}/{year} | Generated: {DateTime.Now:yyyy-MM-dd HH:mm}").FontSize(8).FontColor(Colors.Grey.Medium);
+                        col.Item()
+                            .Text("HR System - Salary Payslip")
+                            .FontSize(18)
+                            .Bold()
+                            .FontColor("#1B84FF");
+
+                        col.Item()
+                            .Text($"Period: {month}/{year} | Generated: {DateTime.Now:yyyy-MM-dd HH:mm}")
+                            .FontSize(8)
+                            .FontColor(Colors.Grey.Medium);
                     });
 
                     page.Content().PaddingVertical(12).Table(table =>
@@ -315,12 +431,31 @@ namespace Hr.Infrastructure.Services
                             columns.RelativeColumn(2f);
                         });
 
-                        void AddRow(string label, string val, string? color = null, bool isBold = false)
+                        void AddRow(
+                            string label,
+                            string val,
+                            string? color = null,
+                            bool isBold = false)
                         {
-                            table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(6).Text(label).Bold();
-                            var valCell = table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(6).AlignRight().Text(val);
-                            if (color != null) valCell.FontColor(color);
-                            if (isBold) valCell.Bold();
+                            table.Cell()
+                                .BorderBottom(0.5f)
+                                .BorderColor(Colors.Grey.Lighten2)
+                                .Padding(6)
+                                .Text(label)
+                                .Bold();
+
+                            var valCell = table.Cell()
+                                .BorderBottom(0.5f)
+                                .BorderColor(Colors.Grey.Lighten2)
+                                .Padding(6)
+                                .AlignRight()
+                                .Text(val);
+
+                            if (color != null)
+                                valCell.FontColor(color);
+
+                            if (isBold)
+                                valCell.Bold();
                         }
 
                         AddRow("Employee Name", emp.EmployeeName, isBold: true);
@@ -344,7 +479,9 @@ namespace Hr.Infrastructure.Services
             });
 
             using var stream = new MemoryStream();
+
             document.GeneratePdf(stream);
+
             return stream.ToArray();
         }
     }

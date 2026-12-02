@@ -10,6 +10,7 @@ using Microsoft.IdentityModel.Abstractions;
 using System.Linq;
 using System.Threading.Tasks;
 using Hr.Infrastructure.Filters;
+
 namespace Hr_System.Controllers
 {
     public class EmployeeController : Controller
@@ -39,7 +40,6 @@ namespace Hr_System.Controllers
             var modelVm = await _employeeService.PrepareFormVmAsync();
             return View("Form", modelVm);
         }
-
 
         [HttpPost]
         public async Task<IActionResult> Create(FormVm model)
@@ -109,18 +109,12 @@ namespace Hr_System.Controllers
             var isAllow = employee is null || employee.Id == model.Id;
             return Json(isAllow);
         }
+
         public async Task<IActionResult> AllowNationalId(FormVm model)
         {
             var employee=await _employeeService.GetByNationalId(model.NationalId);
             var isAllow=employee is null || employee.Id == model.Id;
             return Json(isAllow);
         }
-             
-
-
-
-
-
-
     }
 }

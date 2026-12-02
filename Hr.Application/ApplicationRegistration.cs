@@ -1,4 +1,8 @@
-﻿
+
+
+using FluentValidation;
+using FluentValidation.AspNetCore;
+using Hr.Application.Validators;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 
@@ -16,6 +20,10 @@ namespace Hr.Application
                 cfg.AddProfile<Hr.Application.Mapping.RoleMapping>();
                 cfg.AddProfile<Hr.Application.Mapping.AttendanceMapping>();
             });
+
+            // Register FluentValidation
+            services.AddFluentValidationAutoValidation();
+            services.AddValidatorsFromAssemblyContaining<FormVmValidator>();
 
             return services;
         }

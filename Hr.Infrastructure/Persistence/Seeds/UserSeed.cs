@@ -1,4 +1,4 @@
-﻿using Hr.Infrastructure.Data;
+using Hr.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
 using System;
 using System.Collections.Generic;

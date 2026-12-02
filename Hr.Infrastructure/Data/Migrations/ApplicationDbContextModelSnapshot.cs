@@ -22,6 +22,21 @@ namespace Hr.Infrastructure.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("AppUserRole", b =>
+                {
+                    b.Property<string>("AppUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("RolesId")
+                        .HasColumnType("int");
+
+                    b.HasKey("AppUserId", "RolesId");
+
+                    b.HasIndex("RolesId");
+
+                    b.ToTable("AppUserRoles", (string)null);
+                });
+
             modelBuilder.Entity("Hr.Domain.Entites.Attendance", b =>
                 {
                     b.Property<int>("Id")
@@ -88,31 +103,31 @@ namespace Hr.Infrastructure.Data.Migrations
                         new
                         {
                             Id = 1,
-                            CreatedOn = new DateTime(2026, 11, 2, 10, 11, 9, 308, DateTimeKind.Local).AddTicks(5351),
+                            CreatedOn = new DateTime(2026, 12, 1, 16, 16, 14, 960, DateTimeKind.Local).AddTicks(621),
                             Name = "Information Technology (IT)"
                         },
                         new
                         {
                             Id = 2,
-                            CreatedOn = new DateTime(2026, 11, 2, 10, 11, 9, 308, DateTimeKind.Local).AddTicks(5406),
+                            CreatedOn = new DateTime(2026, 12, 1, 16, 16, 14, 960, DateTimeKind.Local).AddTicks(666),
                             Name = "Human Resources (HR)"
                         },
                         new
                         {
                             Id = 3,
-                            CreatedOn = new DateTime(2026, 11, 2, 10, 11, 9, 308, DateTimeKind.Local).AddTicks(5408),
+                            CreatedOn = new DateTime(2026, 12, 1, 16, 16, 14, 960, DateTimeKind.Local).AddTicks(669),
                             Name = "Sales Department"
                         },
                         new
                         {
                             Id = 4,
-                            CreatedOn = new DateTime(2026, 11, 2, 10, 11, 9, 308, DateTimeKind.Local).AddTicks(5410),
+                            CreatedOn = new DateTime(2026, 12, 1, 16, 16, 14, 960, DateTimeKind.Local).AddTicks(671),
                             Name = "Marketing Department"
                         },
                         new
                         {
                             Id = 5,
-                            CreatedOn = new DateTime(2026, 11, 2, 10, 11, 9, 308, DateTimeKind.Local).AddTicks(5413),
+                            CreatedOn = new DateTime(2026, 12, 1, 16, 16, 14, 960, DateTimeKind.Local).AddTicks(672),
                             Name = "Finance Department"
                         });
                 });
@@ -215,79 +230,79 @@ namespace Hr.Infrastructure.Data.Migrations
                         new
                         {
                             Id = 1,
-                            CreatedOn = new DateTime(2026, 11, 2, 10, 11, 9, 314, DateTimeKind.Local).AddTicks(1934),
+                            CreatedOn = new DateTime(2026, 12, 1, 16, 16, 14, 963, DateTimeKind.Local).AddTicks(6065),
                             Name = "Egyptian"
                         },
                         new
                         {
                             Id = 2,
-                            CreatedOn = new DateTime(2026, 11, 2, 10, 11, 9, 314, DateTimeKind.Local).AddTicks(1995),
+                            CreatedOn = new DateTime(2026, 12, 1, 16, 16, 14, 963, DateTimeKind.Local).AddTicks(6093),
                             Name = "Saudi"
                         },
                         new
                         {
                             Id = 3,
-                            CreatedOn = new DateTime(2026, 11, 2, 10, 11, 9, 314, DateTimeKind.Local).AddTicks(1998),
+                            CreatedOn = new DateTime(2026, 12, 1, 16, 16, 14, 963, DateTimeKind.Local).AddTicks(6096),
                             Name = "Emirati"
                         },
                         new
                         {
                             Id = 4,
-                            CreatedOn = new DateTime(2026, 11, 2, 10, 11, 9, 314, DateTimeKind.Local).AddTicks(2000),
+                            CreatedOn = new DateTime(2026, 12, 1, 16, 16, 14, 963, DateTimeKind.Local).AddTicks(6097),
                             Name = "Jordanian"
                         },
                         new
                         {
                             Id = 5,
-                            CreatedOn = new DateTime(2026, 11, 2, 10, 11, 9, 314, DateTimeKind.Local).AddTicks(2003),
+                            CreatedOn = new DateTime(2026, 12, 1, 16, 16, 14, 963, DateTimeKind.Local).AddTicks(6099),
                             Name = "Kuwaiti"
                         },
                         new
                         {
                             Id = 6,
-                            CreatedOn = new DateTime(2026, 11, 2, 10, 11, 9, 314, DateTimeKind.Local).AddTicks(2005),
+                            CreatedOn = new DateTime(2026, 12, 1, 16, 16, 14, 963, DateTimeKind.Local).AddTicks(6101),
                             Name = "Qatari"
                         },
                         new
                         {
                             Id = 7,
-                            CreatedOn = new DateTime(2026, 11, 2, 10, 11, 9, 314, DateTimeKind.Local).AddTicks(2007),
+                            CreatedOn = new DateTime(2026, 12, 1, 16, 16, 14, 963, DateTimeKind.Local).AddTicks(6103),
                             Name = "Bahraini"
                         },
                         new
                         {
                             Id = 8,
-                            CreatedOn = new DateTime(2026, 11, 2, 10, 11, 9, 314, DateTimeKind.Local).AddTicks(2010),
+                            CreatedOn = new DateTime(2026, 12, 1, 16, 16, 14, 963, DateTimeKind.Local).AddTicks(6104),
                             Name = "Omani"
                         },
                         new
                         {
                             Id = 9,
-                            CreatedOn = new DateTime(2026, 11, 2, 10, 11, 9, 314, DateTimeKind.Local).AddTicks(2012),
+                            CreatedOn = new DateTime(2026, 12, 1, 16, 16, 14, 963, DateTimeKind.Local).AddTicks(6106),
                             Name = "Tunisian"
                         },
                         new
                         {
                             Id = 10,
-                            CreatedOn = new DateTime(2026, 11, 2, 10, 11, 9, 314, DateTimeKind.Local).AddTicks(2014),
+                            CreatedOn = new DateTime(2026, 12, 1, 16, 16, 14, 963, DateTimeKind.Local).AddTicks(6108),
                             Name = "Moroccan"
                         },
                         new
                         {
                             Id = 11,
-                            CreatedOn = new DateTime(2026, 11, 2, 10, 11, 9, 314, DateTimeKind.Local).AddTicks(2017),
+                            CreatedOn = new DateTime(2026, 12, 1, 16, 16, 14, 963, DateTimeKind.Local).AddTicks(6110),
                             Name = "Algerian"
                         },
                         new
                         {
                             Id = 12,
-                            CreatedOn = new DateTime(2026, 11, 2, 10, 11, 9, 314, DateTimeKind.Local).AddTicks(2019),
+                            CreatedOn = new DateTime(2026, 12, 1, 16, 16, 14, 963, DateTimeKind.Local).AddTicks(6111),
                             Name = "American"
                         },
                         new
                         {
                             Id = 13,
-                            CreatedOn = new DateTime(2026, 11, 2, 10, 11, 9, 314, DateTimeKind.Local).AddTicks(2021),
+                            CreatedOn = new DateTime(2026, 12, 1, 16, 16, 14, 963, DateTimeKind.Local).AddTicks(6113),
                             Name = "British"
                         });
                 });
@@ -364,9 +379,6 @@ namespace Hr.Infrastructure.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("AppUserId")
-                        .HasColumnType("nvarchar(450)");
-
                     b.Property<DateTime>("CreatedOn")
                         .HasColumnType("datetime2");
 
@@ -379,8 +391,6 @@ namespace Hr.Infrastructure.Data.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("AppUserId");
 
                     b.ToTable("Roles");
                 });
@@ -647,6 +657,21 @@ namespace Hr.Infrastructure.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("AppUserRole", b =>
+                {
+                    b.HasOne("Hr.Infrastructure.Data.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("AppUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Hr.Domain.Entites.Role", null)
+                        .WithMany()
+                        .HasForeignKey("RolesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Hr.Domain.Entites.Attendance", b =>
                 {
                     b.HasOne("Hr.Domain.Entites.EmployeeAggragtte.Employee", "Employee")
@@ -705,13 +730,6 @@ namespace Hr.Infrastructure.Data.Migrations
                     b.Navigation("Department");
 
                     b.Navigation("Nationality");
-                });
-
-            modelBuilder.Entity("Hr.Domain.Entites.Role", b =>
-                {
-                    b.HasOne("Hr.Infrastructure.Data.AppUser", null)
-                        .WithMany("Roles")
-                        .HasForeignKey("AppUserId");
                 });
 
             modelBuilder.Entity("Hr.Domain.Entites.RolePermission", b =>
@@ -794,11 +812,6 @@ namespace Hr.Infrastructure.Data.Migrations
             modelBuilder.Entity("Hr.Domain.Entites.Role", b =>
                 {
                     b.Navigation("Permissions");
-                });
-
-            modelBuilder.Entity("Hr.Infrastructure.Data.AppUser", b =>
-                {
-                    b.Navigation("Roles");
                 });
 #pragma warning restore 612, 618
         }

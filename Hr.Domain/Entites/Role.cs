@@ -11,5 +11,6 @@ namespace Hr.Domain.Entites
     {
         public string Name { get; set; }
         public ICollection<RolePermission> Permissions { get; set; } = new List<RolePermission>();
+       
     }
 }

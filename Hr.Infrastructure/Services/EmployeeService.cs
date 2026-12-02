@@ -34,18 +34,7 @@ namespace Hr.Infrastructure.Services
         }
         public async Task<(bool IsSuccess, Dictionary<string, string> FillErrors)> CreateEmployeeAsync(FormVm model)
         {
-            var fillErrors = new Dictionary<string, string>();
-            var age = DateTime.Today.Year - model.DateOfBirth.Year;
-            if (model.DateOfBirth.Date > DateTime.Today.AddYears(-age)) age--;
-            if (age < 20)
-            {
-                fillErrors.Add(nameof(model.DateOfBirth), "Employee age must not be less than 20 years.");
-            }
-            if (model.ContractDate.Year < 2008)
-            {
-                fillErrors.Add(nameof(model.ContractDate), "Please enter a valid contract date (Company started in 2008).");
-            }
-
+            var fillErrors = ValidateEmployee(model);
             if (fillErrors.Count > 0) return (false, fillErrors);
 
             var employee = _mapper.Map<Employee>(model);
@@ -64,7 +53,7 @@ namespace Hr.Infrastructure.Services
         public async Task<Employee?> GetByPhoneNumber(string phoneNumber)
         {
             var employee = await _context.Employees.SingleOrDefaultAsync(x => x.PhoneNumber == phoneNumber);
-            return employee; 
+            return employee;
         }
 
         public async Task<FormVm> PrepareFormVmAsync(FormVm model = null)
@@ -90,30 +79,126 @@ namespace Hr.Infrastructure.Services
 
         public async Task<(bool IsSuccess, Dictionary<string, string> FillErrors)> UpdateEmployeeAsync(FormVm model)
         {
-            var fillErrors = new Dictionary<string, string>();
-            var age = DateTime.Today.Year - model.DateOfBirth.Year;
-            if (model.DateOfBirth.Date > DateTime.Today.AddYears(-age)) age--;
-            if (age < 20)
-            {
-                fillErrors.Add(nameof(model.DateOfBirth), "Employee age must not be less than 20 years.");
-            }
-            if (model.ContractDate.Year < 2008)
-            {
-                fillErrors.Add(nameof(model.ContractDate), "Please enter a valid contract date (Company started in 2008).");
-            }
-            if (fillErrors.Count > 0) return (false, fillErrors);
+            var fillErrors = ValidateEmployee(model);
+
+            if (fillErrors.Count > 0)
+                return (false, fillErrors);
+
             var spec = new EmployeesWithDepartmetnSpec(model.Id);
+
             var employee = await _unitOfWorkRepo.Employees.GetByIdWithSpec(spec);
+
             if (employee == null)
             {
-                var dic = new Dictionary<string, string> { { "404", "Employee not found!" } };
-                return (false, dic);
+                return (false, new Dictionary<string, string>
+        {
+            { "404", "Employee not found!" }
+        });
             }
+
             employee = _mapper.Map(model, employee);
-            employee.LastUpdatedOn = DateTime.Today;
+
+            employee.LastUpdatedOn = DateTime.Now;
+
             _unitOfWorkRepo.Employees.Update(employee);
+
             await _unitOfWorkRepo.SaveChangesAsync();
+
             return (true, null);
+        }
+
+        private bool TryGetBirthDateFromNationalId(
+    string nationalId,
+    out DateTime birthDate)
+        {
+            birthDate = default;
+
+            if (string.IsNullOrWhiteSpace(nationalId) ||
+                nationalId.Length != 14 ||
+                !nationalId.All(c => c >= '0' && c <= '9'))
+            {
+                return false;
+            }
+
+            string century = nationalId[0] switch
+            {
+                '2' => "19",
+                '3' => "20",
+                _ => string.Empty
+            };
+
+            if (string.IsNullOrEmpty(century))
+                return false;
+
+            string dateString = century + nationalId.Substring(1, 6);
+
+            return DateTime.TryParseExact(
+                dateString,
+                "yyyyMMdd",
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None,
+                out birthDate
+            );
+        }
+        private bool IsEmployeeAtLeast20(string nationalId)
+        {
+            if (!TryGetBirthDateFromNationalId(nationalId, out var birthDate))
+                return false;
+
+            return birthDate <= DateTime.Today.AddYears(-20);
+        }
+        private Dictionary<string, string> ValidateEmployee(FormVm model)
+        {
+            var fillErrors = new Dictionary<string, string>();
+
+            if (!TryGetBirthDateFromNationalId(model.NationalId, out var nationalIdBirthDate))
+            {
+                fillErrors.Add(
+                    nameof(model.NationalId),
+                    "Invalid National ID."
+                );
+            }
+            else
+            {
+                if (nationalIdBirthDate > DateTime.Today.AddYears(-20))
+                {
+                    fillErrors.Add(
+                        nameof(model.NationalId),
+                        "The National ID belongs to a person under 20 years old."
+                    );
+                }
+
+                if (nationalIdBirthDate.Date != model.DateOfBirth.Date)
+                {
+                    fillErrors.Add(
+                        nameof(model.DateOfBirth),
+                        "Date of Birth does not match the National ID."
+                    );
+                }
+            }
+
+            var age = DateTime.Today.Year - model.DateOfBirth.Year;
+
+            if (model.DateOfBirth.Date > DateTime.Today.AddYears(-age))
+                age--;
+
+            if (age < 20 && !fillErrors.ContainsKey(nameof(model.DateOfBirth)))
+            {
+                fillErrors.Add(
+                    nameof(model.DateOfBirth),
+                    "Employee must be at least 20 years old."
+                );
+            }
+
+            if (model.ContractDate.Year < 2008)
+            {
+                fillErrors.Add(
+                    nameof(model.ContractDate),
+                    "Please enter a valid contract date (Company started in 2008)."
+                );
+            }
+
+            return fillErrors;
         }
     }
 }

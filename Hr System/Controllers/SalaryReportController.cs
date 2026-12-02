@@ -1,36 +1,45 @@
-﻿using ClosedXML.Excel;
+﻿
 using Hr.Application.Interfaces;
-using Hr.Application.Repositories;
-using Hr.Application.ViewModels.EmployeeReports;
-using Hr.Application.ViewModels.EmployeesVM;
-using Hr.Infrastructure.Specifications.AttendanceSpec;
-using Hr.Infrastructure.Specifications.EmployeesSpec;
 using Microsoft.AspNetCore.Mvc;
+using System;
 using System.Threading.Tasks;
 
 namespace Hr_System.Controllers
 {
     public class SalaryReportController : Controller
     {
-        private readonly IUnitOfWorkRepo _unitOfWorkRepo;
         private readonly ISalaryReportService _salaryReportService;
 
-        public SalaryReportController(IUnitOfWorkRepo unitOfWorkRepo, ISalaryReportService salaryReportService)
+        public SalaryReportController(
+            ISalaryReportService salaryReportService)
         {
-            _unitOfWorkRepo = unitOfWorkRepo;
             _salaryReportService = salaryReportService;
         }
 
-        public async Task<IActionResult> Index(string? employeeName, int? year, int? month)
+        public async Task<IActionResult> Index(
+            string? searchTerm,
+            int? year,
+            int? month)
         {
-            var model = await _salaryReportService.GetSalaryReportAsync(employeeName, year, month);
+            var model = await _salaryReportService.GetSalaryReportAsync(
+                searchTerm,
+                year,
+                month);
+
             return View(model);
         }
 
         [HttpGet]
-        public async Task<IActionResult> ExportSalaryToExcel(string? employeeName, int? month, int? year)
+        public async Task<IActionResult> ExportSalaryToExcel(
+            string? searchTerm,
+            int? month,
+            int? year)
         {
-            var bytes = await _salaryReportService.ExportSalaryToExcelAsync(employeeName, month, year);
+            var bytes = await _salaryReportService.ExportSalaryToExcelAsync(
+                searchTerm,
+                month,
+                year);
+
             return File(
                 bytes,
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -39,9 +48,16 @@ namespace Hr_System.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> ExportSalaryToPDF(string? employeeName, int? month, int? year)
+        public async Task<IActionResult> ExportSalaryToPDF(
+            string? searchTerm,
+            int? month,
+            int? year)
         {
-            var bytes = await _salaryReportService.ExportSalaryToPDFAsync(employeeName, month, year);
+            var bytes = await _salaryReportService.ExportSalaryToPDFAsync(
+                searchTerm,
+                month,
+                year);
+
             return File(
                 bytes,
                 "application/pdf",
@@ -50,9 +66,16 @@ namespace Hr_System.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> ExportEmployeePayslipToExcel(int employeeId, int month, int year)
+        public async Task<IActionResult> ExportEmployeePayslipToExcel(
+            int employeeId,
+            int month,
+            int year)
         {
-            var bytes = await _salaryReportService.ExportEmployeePayslipToExcelAsync(employeeId, month, year);
+            var bytes = await _salaryReportService.ExportEmployeePayslipToExcelAsync(
+                employeeId,
+                month,
+                year);
+
             return File(
                 bytes,
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -61,9 +84,16 @@ namespace Hr_System.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> ExportEmployeePayslipToPDF(int employeeId, int month, int year)
+        public async Task<IActionResult> ExportEmployeePayslipToPDF(
+            int employeeId,
+            int month,
+            int year)
         {
-            var bytes = await _salaryReportService.ExportEmployeePayslipToPDFAsync(employeeId, month, year);
+            var bytes = await _salaryReportService.ExportEmployeePayslipToPDFAsync(
+                employeeId,
+                month,
+                year);
+
             return File(
                 bytes,
                 "application/pdf",

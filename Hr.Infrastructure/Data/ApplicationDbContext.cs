@@ -28,6 +28,10 @@ namespace Hr.Infrastructure.Data
             {
                 fk.DeleteBehavior = DeleteBehavior.Restrict;
             }
+            builder.Entity<AppUser>()
+        .HasMany(u => u.Roles)
+        .WithMany()
+        .UsingEntity(j => j.ToTable("AppUserRoles"));
         }
 
         public DbSet<GeneralSettings> GeneralSettings { get; set; }

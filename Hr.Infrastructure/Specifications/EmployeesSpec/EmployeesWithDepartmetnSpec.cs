@@ -7,10 +7,15 @@ namespace Hr.Infrastructure.Specifications.EmployeesSpec
     {
         public EmployeesWithDepartmetnSpec(EmployeeSepcParams specParams)
             : base(x =>
-                (string.IsNullOrEmpty(specParams.Search) || x.FullName.ToLower().Contains(specParams.Search.ToLower())) &&
-                (!specParams.DepartmentId.HasValue || x.DepartmentId == specParams.DepartmentId) &&
-                (!specParams.NationalityId.HasValue || x.NationalityId == specParams.NationalityId)
-            && !x.IsDeleted
+                (string.IsNullOrEmpty(specParams.Search) ||
+                 x.NationalId.Contains(specParams.Search) ||
+                 x.FullName.ToLower().Contains(specParams.Search.ToLower())) &&
+
+                (!specParams.DepartmentId.HasValue ||
+                 x.DepartmentId == specParams.DepartmentId) &&
+
+                (!specParams.NationalityId.HasValue ||
+                 x.NationalityId == specParams.NationalityId)
             )
         {
             AddInclude(x => x.Department);
@@ -19,7 +24,8 @@ namespace Hr.Infrastructure.Specifications.EmployeesSpec
             AddOrderByDesc(x => x.FullName);
         }
 
-        public EmployeesWithDepartmetnSpec(int id):base(x=>x.Id==id)
+        public EmployeesWithDepartmetnSpec(int id)
+            : base(x => x.Id == id)
         {
             AddInclude(e => e.Department);
             AddInclude(e => e.Nationality);

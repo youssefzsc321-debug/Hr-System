@@ -56,6 +56,8 @@ namespace Hr.Application.ViewModels.EmployeesVM
         public IEnumerable<SelectListItem> Departments { get; set; } = new List<SelectListItem>();
 
         [Required(ErrorMessage = Errors.Required)]
+        [Range(typeof(decimal), "0.01", "9999999999999999",
+        ErrorMessage = "Salary must be greater than zero.")]
         [RegularExpression(RegexPatterns.SalaryRegex, ErrorMessage = Errors.ValidSalary)]
         public decimal Salary { get; set; }
 

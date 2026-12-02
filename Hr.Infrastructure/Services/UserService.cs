@@ -2,7 +2,6 @@
 using Hr.Application.Repositories;
 using Hr.Application.ViewModels.User;
 using Hr.Infrastructure.Data;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -10,17 +9,16 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace Hr.Infrastructure.Services
 {
     internal class UserService : IUserService
     {
-
         private readonly UserManager<AppUser> _userManager;
         private readonly SignInManager<AppUser> _signInManager;
         private readonly IUnitOfWorkRepo _unitOfWorkRepo;
+
         public UserService(UserManager<AppUser> userManager, SignInManager<AppUser> signInManager, IUnitOfWorkRepo unitOfWorkRepo)
         {
             _userManager = userManager;
@@ -57,7 +55,7 @@ namespace Hr.Infrastructure.Services
                 UserName = model.UserName,
                 Email = model.Email,
                 FullName = model.FullName,
-                CreatedOn = DateTime.Now,
+                CreatedOn = DateTime.UtcNow,
             };
 
             var res = await _userManager.CreateAsync(user, model.Password!);
@@ -93,82 +91,90 @@ namespace Hr.Infrastructure.Services
 
         public async Task<UserFormVm?> GetEditUserFormAsync(string id)
         {
-            var user = await _userManager.Users.Include(u => u.Roles).FirstOrDefaultAsync(u => u.Id == id);
+            var user = await _userManager.Users
+                .Include(u => u.Roles)
+                .FirstOrDefaultAsync(u => u.Id == id);
+
             if (user == null) return null;
+
             var modelVm = new UserFormVm()
             {
-                Id= user.Id,
+                Id = user.Id,
                 FullName = user.FullName,
                 Email = user.Email,
                 UserName = user.UserName,
                 SelectedRoles = user.Roles.Select(r => r.Id).ToList()
             };
-            modelVm = await FillModel(modelVm);
-            return modelVm;
-            
+
+            return await FillModel(modelVm);
         }
 
         public async Task<(bool IsSuccess, string error)> LoginAsync(LoginVm model)
         {
+            const string invalidMsg = "Invalid username/email or password. Please try again.";
+
             var user = await _userManager.FindByNameAsync(model.EmailOrUserName)
                        ?? await _userManager.FindByEmailAsync(model.EmailOrUserName);
 
             if (user == null)
             {
-                return (false, "Invalid username/email or password. Please try again.");
+                return (false, invalidMsg);
             }
 
-            var result = await _signInManager.PasswordSignInAsync(
+            var check = await _signInManager.CheckPasswordSignInAsync(
                 user,
                 model.Password,
-                model.RememberMe,
                 lockoutOnFailure: false
             );
 
-            if (!result.Succeeded)
+            if (!check.Succeeded)
             {
-                if (result.IsNotAllowed)
+                if (check.IsNotAllowed)
                     return (false, "You are not allowed to sign in. Please confirm your account.");
-                if (result.IsLockedOut)
+
+                if (check.IsLockedOut)
                     return (false, "Your account is locked. Please try again later.");
 
-                return (false, "Invalid username/email or password. Please try again.");
+                return (false, invalidMsg);
             }
 
             var fullUser = await _userManager.Users
+                .AsNoTracking()
                 .Include(u => u.Roles)
-                .ThenInclude(r => r.Permissions) 
+                    .ThenInclude(r => r.Permissions)
                 .FirstOrDefaultAsync(u => u.Id == user.Id);
 
-            if (fullUser != null)
+            if (fullUser == null)
             {
-                var claims = new List<Claim>
-        {
-            new Claim(ClaimTypes.NameIdentifier, fullUser.Id),
-            new Claim(ClaimTypes.Name, fullUser.UserName ?? ""),
-            new Claim(ClaimTypes.Email, fullUser.Email ?? "")
-        };
-
-                foreach (var role in fullUser.Roles)
-                {
-                    claims.Add(new Claim(ClaimTypes.Role, role.Name));
-
-                    if (role.Permissions != null)
-                    {
-                        foreach (var p in role.Permissions)
-                        {
-                            if (p.CanAdd) claims.Add(new Claim("Permission", $"{p.PageName}_Add"));
-                            if (p.CanEdit) claims.Add(new Claim("Permission", $"{p.PageName}_Edit"));
-                            if (p.CanDelete) claims.Add(new Claim("Permission", $"{p.PageName}_Delete"));
-                            if (p.CanRead) claims.Add(new Claim("Permission", $"{p.PageName}_Read"));
-                        }
-                    }
-                }
-
-                await _signInManager.SignOutAsync();
-                var claimsIdentity = new ClaimsIdentity(claims, IdentityConstants.ApplicationScheme);
-                await _signInManager.SignInAsync(fullUser, model.RememberMe);
+                return (false, invalidMsg);
             }
+
+            var claims = new List<Claim>();
+
+            foreach (var role in fullUser.Roles)
+            {
+                claims.Add(new Claim(ClaimTypes.Role, role.Name));
+
+                if (role.Permissions == null) continue;
+
+                foreach (var p in role.Permissions)
+                {
+                    if (p.CanAdd)
+                        claims.Add(new Claim("Permission", $"{p.PageName}_Add"));
+
+                    if (p.CanEdit)
+                        claims.Add(new Claim("Permission", $"{p.PageName}_Edit"));
+
+                    if (p.CanDelete)
+                        claims.Add(new Claim("Permission", $"{p.PageName}_Delete"));
+
+                    if (p.CanRead)
+                        claims.Add(new Claim("Permission", $"{p.PageName}_Read"));
+                }
+            }
+
+            await _signInManager.SignOutAsync();
+            await _signInManager.SignInWithClaimsAsync(user, model.RememberMe, claims);
 
             return (true, string.Empty);
         }
@@ -181,8 +187,8 @@ namespace Hr.Infrastructure.Services
         public async Task<(bool Succeeded, IEnumerable<string> Errors)> UpdateUserAsync(UserFormVm model)
         {
             var user = await _userManager.Users
-                        .Include(u => u.Roles)
-                        .FirstOrDefaultAsync(u => u.Id == model.Id);
+                .Include(u => u.Roles)
+                .FirstOrDefaultAsync(u => u.Id == model.Id);
 
             if (user == null)
             {
@@ -192,7 +198,32 @@ namespace Hr.Infrastructure.Services
             user.FullName = model.FullName;
             user.UserName = model.UserName;
             user.Email = model.Email;
-            user.LastUpdatedOn = DateTime.Now;
+            user.LastUpdatedOn = DateTime.UtcNow;
+
+            var selectedIds = model.SelectedRoles?.ToList();
+
+            var rolesToRemove = user.Roles
+                .Where(r => selectedIds == null || !selectedIds.Contains(r.Id))
+                .ToList();
+
+            foreach (var role in rolesToRemove)
+            {
+                user.Roles.Remove(role);
+            }
+
+            if (selectedIds != null && selectedIds.Any())
+            {
+                var existingIds = user.Roles.Select(r => r.Id).ToList();
+
+                foreach (var roleId in selectedIds.Where(id => !existingIds.Contains(id)))
+                {
+                    var role = await _unitOfWorkRepo.Roles.GetByIdAsync(roleId);
+                    if (role != null)
+                    {
+                        user.Roles.Add(role);
+                    }
+                }
+            }
 
             var updateResult = await _userManager.UpdateAsync(user);
             if (!updateResult.Succeeded)
@@ -211,23 +242,7 @@ namespace Hr.Infrastructure.Services
                 }
             }
 
-            user.Roles.Clear();
-            if (model.SelectedRoles != null && model.SelectedRoles.Any())
-            {
-                foreach (var roleId in model.SelectedRoles)
-                {
-                    var role = await _unitOfWorkRepo.Roles.GetByIdAsync(roleId);
-                    if (role != null)
-                    {
-                        user.Roles.Add(role);
-                    }
-                }
-            }
-
-            await _userManager.UpdateAsync(user);
-
             return (true, Enumerable.Empty<string>());
         }
     }
-
 }
